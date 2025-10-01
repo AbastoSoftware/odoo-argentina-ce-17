@@ -333,7 +333,7 @@ class AccountMove(models.Model):
         invoice_info["cancela_misma_moneda_ext"] = self.l10n_ar_payment_foreign_currency
         invoice_info["condicion_iva_receptor_id"] = self.partner_id.l10n_ar_afip_responsibility_type_id.code
 
-        invoice_info["commercial_partner"] = self.commercial_partner_id
+        invoice_info["commercial_partner"] = self.partner_id.commercial_partner_id
         invoice_info["country"] = invoice_info["commercial_partner"].country_id
         invoice_info["journal"] = self.journal_id
         invoice_info["pos_number"] = journal.l10n_ar_afip_pos_number
@@ -543,14 +543,14 @@ class AccountMove(models.Model):
             # TODO tal vez podemos unificar este criterio con el del
             # citi que pide el cuit al partner
             # customer data (foreign trade):
-            invoice_info["nombre_cliente"] = self.commercial_partner.name
+            invoice_info["nombre_cliente"] = self.partner_id.commercial_partner_id.name
             # se debe informar cuit pais o id_impositivo
             if invoice_info["nro_doc"]:
                 invoice_info["id_impositivo"] = invoice_info["nro_doc"]
                 invoice_info["cuit_pais_cliente"] = None
             elif invoice_info["country"].code != "AR" and invoice_info["nro_doc"]:
                 invoice_info["id_impositivo"] = None
-                if self.commercial_partner.is_company:
+                if self.partner_id.commercial_partner_id.is_company:
                     invoice_info["cuit_pais_cliente"] = invoice_info[
                         "country"
                     ].cuit_juridica
@@ -568,16 +568,16 @@ class AccountMove(models.Model):
 
                 invoice_info["domicilio_cliente"] = " - ".join(
                     [
-                        self.commercial_partner.name or "",
-                        self.commercial_partner.street or "",
-                        self.commercial_partner.street2 or "",
-                        self.commercial_partner.zip or "",
-                        self.commercial_partner.city or "",
+                        self.partner_id.commercial_partner_id.name or "",
+                        self.partner_id.commercial_partner_id.street or "",
+                        self.partner_id.commercial_partner_id.street2 or "",
+                        self.partner_id.commercial_partner_id.zip or "",
+                        self.partner_id.commercial_partner_id.city or "",
                     ]
                 )
                 invoice_info[
                     "pais_dst_cmp"
-                ] = self.commercial_partner.country_id.l10n_ar_afip_code
+                ] = self.partner_id.commercial_partner_id.country_id.l10n_ar_afip_code
         invoice_info["lines"] = self.invoice_map_info_lines()
 
         return invoice_info
@@ -645,7 +645,7 @@ class AccountMove(models.Model):
             lines.append(line_temp)
 
             return lines
-        
+
     def pyafipws_get_currency_rate(self, ws):
         self.ensure_one()
         afip_ws = self.journal_id.afip_ws
@@ -657,6 +657,6 @@ class AccountMove(models.Model):
             )
         else:
             return _("AFIP WS %s not implemented") % afip_ws
- 
+
     def pyafipws_get_currency_rate(self, ws):
-        return ws.ParamGetCotizacion(self.currency_id.l10n_ar_afip_code)    
+        return ws.ParamGetCotizacion(self.currency_id.l10n_ar_afip_code)
